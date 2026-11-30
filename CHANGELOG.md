@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.53] - 2026-11-30
+
+### Security Hardening: Plaintext Warning, Webhook Flood Guard, Cache Hygiene (#399, #400, #401)
+- **Plaintext Transport Warning (#399)**:
+  - `insecureTransportWarning(baseUrl)` in the client: fires for `http://` to non-loopback hosts, silent for HTTPS and loopback.
+  - Every tool result and the settings config payload carry `transportWarning` when the configured transport would ship the Gitea token unencrypted; README EN/RU/ZH security sections document it.
+- **Webhook Flood Guard (#400)**:
+  - The unauthenticated webhook endpoint rejects oversized payloads by `Content-Length` with HTTP 413 before buffering.
+  - Per-source sliding-window rate limit (60 req/min) answers floods with HTTP 429; the source map self-prunes.
+- **Client Cache Hygiene (#401)**:
+  - The cache key is a sha256 digest of `baseUrl#token#timeoutMs` - the raw bearer token never appears in any key string, memory dump or diagnostics snapshot.
+  - Eviction is LRU (hits refresh recency) instead of FIFO, keeping hot instances alive under multi-instance configurations.
+- **Alias Schema Regression Fix (0.7.49 follow-up)**:
+  - Compatibility aliases registered from facade parameters inherited the facade's required `action` flag, so calling any single-action historical tool name failed validation with "missing required property action" in production since 0.7.49. Alias schemas now strip the flag (both the manifest and LEGACY_MAP registration loops); the regression is covered by the security-hardening suite executing registered alias tools.
+
+
 ## [0.7.52] - 2026-11-30
 
 ### Reverse Proxy Support (#402, external contribution by @lj5645 via GH PR 7)
