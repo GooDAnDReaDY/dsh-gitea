@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.52] - 2026-11-30
+
+### Reverse Proxy Support (#402, external contribution by @lj5645 via GH PR 7)
+- **Mount-aware plugin URLs**:
+  - The Web UI resolves the mount the app is served from (`window.__DSH_BOOT__.baseUrl` when the host publishes one, otherwise `document.baseURI`) and prefixes root-relative plugin URLs (`/dsh-gitea/config`, `/git-status`, `/hub`, `/events`, `/sse`) with it, so deployments behind reverse proxies with a mount path (fnOS app gateway, nginx, Caddy, tunnels) stop leaving the app mount.
+  - The config fetch tries the prefixed URL first, falls back to the root path, reports the attempted URLs on failure and no longer renders the settings form without a draft (fixes the `Cannot read properties of null` crash).
+- **Trusted connection gate**:
+  - `http-guard.js` now treats the DSH connection service as the authoritative authentication: same-origin Host/Origin/Referer heuristics are relaxed only for requests the service has authenticated (the gate runs first and rejects before them), and cross-site requests remain strictly rejected.
+  - Standalone mode (no connection service) keeps the strict fail-closed behavior established by #346/#347: loopback callers only, strict same-origin, unknown peer address fails closed.
+  - Unix-socket peers (no peer address) count as the local reverse-proxy hop for connection-authenticated requests.
+- **Hardening of the contribution** (review commit): the relaxation is limited to connection-authenticated requests - a bare loopback hop no longer bypasses the same-origin checks in standalone mode; 4 new guard tests cover the relaxed and preserved paths.
+
+
 ## [0.7.51] - 2026-11-27
 
 ### Self-Release Pipeline, Usage Analytics & Platform Matrix (#395, #396, #397)
