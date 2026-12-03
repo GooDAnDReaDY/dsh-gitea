@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.54] - 2026-12-03
+
+### Executor Compatibility: git_graph Hang Fix (#405, external report by @AltracasysHC)
+- **Promisified vs callback executors**:
+  - `gitea_worktrees action: git_graph` hung forever when the injected executor was promisified (production shape: `promisify(execFile)`, arity 3) because `lib/graph.js` called it callback-style - the callback never fired and the promise never settled, with no error and no timeout. The same silent-hang class existed in `lib/reviewer-matcher.js` (`analyzeGitContributors`, used by reviewer suggestions).
+  - New `lib/exec-compat.js` (`runExecCompat`) accepts both executor shapes: callback-style (arity >= 4) is wrapped in a Promise, promise-returning executors are awaited, synchronous returns are normalized, and errors reject with `.stdout`/`.stderr` attached so the existing empty-repository and unknown-revision handling keeps working.
+  - `graph.js` and `reviewer-matcher.js` now use the shared helper; `lib/handlers/repos.js` already supported both shapes.
+- **Coverage**:
+  - 9 new tests: both executor shapes, hybrid arity+promise, error propagation with stderr, and no-hang race guards for `fetchCommitGraph` and `analyzeGitContributors`.
+  - The tool-surface dispatch test no longer skips `git_graph` (the route now completes), and the `#362` windowsHide pins reflect the new call shape.
+
+
 ## [0.7.53] - 2026-11-30
 
 ### Security Hardening: Plaintext Warning, Webhook Flood Guard, Cache Hygiene (#399, #400, #401)
