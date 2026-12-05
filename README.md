@@ -162,6 +162,7 @@ The client component injects a real-time Git Status Chip into the DSH Web UI cha
 * **Topological Commit Graph Modal**: Monospace branch/merge lane visualization (`●`, `◆`, `│`), commit links to Gitea Web UI, branch and tag badges, and live Gitea Actions CI statuses (`CI ✓`, `CI ✗`, `CI ●`).
 * **Cross-Tab Synchronization**: Efficient multi-tab coordination using `navigator.locks` leader election and `BroadcastChannel`, eliminating duplicate network polling.
 * **Uncommitted Diff Inspector**: 1-click panel showing recent commits and uncommitted diff.
+* **Repository Link**: A Forgejo/Gitea mark next to the repository name in the drawer header opens the repository page of the checkout. The URL is resolved from the `origin` remote (`ssh://`, scp-like and `https` forms); `defaultOwner`/`defaultRepo` are the fallback. Configurable with `repoLinkIcon` (`forgejo`, `gitea`, `none`).
 
 ---
 
@@ -252,7 +253,7 @@ dsh-gitea:
 
 ### Settings Reference Table
 
-The plugin settings card in **Settings -> Plugins -> Gitea** organizes all 18 schema options into intuitive Core and Advanced sections:
+The plugin settings card in **Settings -> Plugins -> Gitea** organizes all 19 schema options into intuitive Core and Advanced sections:
 
 | Key | Type | Default | Section | Description |
 |:---|:---|:---|:---|:---|
@@ -264,6 +265,7 @@ The plugin settings card in **Settings -> Plugins -> Gitea** organizes all 18 sc
 | `dodReminder` | `boolean` | `false` | Advanced (Git) | Definition of Done reminder if a tool changes git files without referencing an issue/PR |
 | `forceHttpsUrls` | `boolean` | `false` | Advanced (Git) | Rewrite `http://` links to `https://` behind an HTTPS reverse proxy |
 | `showChatHeaderButton` | `boolean` | `true` | Advanced (Git) | Show Gitea git status button in conversation chat header |
+| `repoLinkIcon` | `string` | `"forgejo"` | Core | Mark for the repository link in the Git drawer: `forgejo`, `gitea`, or `none` to hide it |
 | `timeoutMs` | `number` | `30000` | Advanced (Git) | HTTP request timeout in milliseconds (default 30000) |
 | `webhookSecretEnv` | `string` | `""` | Advanced (Webhooks) | DSH Credential name holding secret to verify incoming `X-Gitea-Signature` |
 | `enableEcosystemTools` | `boolean` | `false` | Advanced (Ecosystem) | Register the ecosystem facade (task tracker, memory brain, incident report, duty report, triage digest, project health, analytics, public mirror telemetry, package registry) |
