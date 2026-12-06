@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.55] - 2026-12-06
+
+### Repository Link in the Git Drawer (#407, external contribution by @pvlb-dev via GH PR 9)
+- **Drawer header link**:
+  - A Gitea/Forgejo mark next to the repository name opens the repository page of the checkout in a new tab. Sources live in `assets/logos/` with attribution; the client embeds the exact file bytes and a test keeps the two in sync.
+  - The URL is resolved from the `origin` remote (`ssh://`, scp-like, `http(s)`, `git://`). When the remote lives on the configured instance (same hostname, ports ignored) the link uses that instance's scheme, port and sub-path; otherwise an explicit `http(s)` remote is kept as is and an ssh or git remote gets `https` (`http` on loopback). `defaultOwner`/`defaultRepo` are the fallback.
+  - New `repoLinkIcon` setting: `gitea` (default), `forgejo` or `none` to hide the link. `/git-status` carries an additive `repoLink` field, so the drawer needs no second request.
+- **Hardening of the contribution** (review commit):
+  - The git snapshot no longer carries the credentials of the origin: `redactRemoteUrl` strips the userinfo before the remote is serialized into `/git-status`. Checkouts made by credential helpers keep `https://oauth2:TOKEN@host/...` as their origin.
+  - URL resolution fixes from review: an scp-like origin never matched an instance URL with a port (the link lost its port), an ssh port leaked into the web link, sub-path installs linked to the wrong path, and an explicit `http` remote was upgraded to `https`.
+  - README EN/RU/ZH document the setting (the docs-consistency guard failed without the RU/ZH rows); the Gitea logo attribution follows the notice Gitea publishes.
+
+### Post-Merge Audit: Origin Credentials in Tool Output (#409)
+- `pr-rebase.js` echoed the raw origin in its mismatch error; the origin now enters redacted. `readGitOrigin` hands `deps.remoteUrl` to every tool layer without userinfo.
+- `repo-link`: a drive letter before the colon (`C:/srv/repo.git`) is no longer read as a host.
+
 ## [0.7.54] - 2026-12-03
 
 ### Executor Compatibility: git_graph Hang Fix (#405, external report by @AltracasysHC)

@@ -155,6 +155,7 @@ graph LR
 * **拓扑提交图谱弹窗**：等宽字符分支/合并轨道可视化（`●`, `◆`, `│`）、Gitea Web UI 提交链接、分支与标签角标，以及 Gitea Actions CI 实时状态（`CI ✓`, `CI ✗`, `CI ●`）。
 * **跨标签页状态同步**：通过 `navigator.locks` 选举 Leader 与 `BroadcastChannel` 广播，避免多页面重复轮询网络。
 * **一键变更抽屉**：点击状态胶囊即可查看最新提交与未暂存 Diff。
+* **仓库链接**：Git 侧栏标题栏中仓库名旁的 Gitea/Forgejo 图标，点击在新标签页打开当前 checkout 对应的仓库页面。URL 从 `origin` remote 解析（`ssh://`、scp-like 与 `https` 形式）；若仓库与已配置的实例位于同一主机，则优先使用该实例地址；`defaultOwner`/`defaultRepo` 仅作回退。可通过 `repoLinkIcon` 配置（`gitea`、`forgejo`、`none` 隐藏）。
 
 ---
 
@@ -241,7 +242,7 @@ dsh-gitea:
 
 ### 配置参数速查表
 
-设置中心 **Settings -> Plugins -> Gitea** 中的卡片将全部 18 个配置项组织为基础与高级设置区域：
+设置中心 **Settings -> Plugins -> Gitea** 中的卡片将全部 19 个配置项组织为基础与高级设置区域：
 
 | 配置项 | 数据类型 | 默认值 | 区域 | 功能说明 |
 |:---|:---|:---|:---|:---|
@@ -253,6 +254,7 @@ dsh-gitea:
 | `dodReminder` | `boolean` | `false` | 高级设置 (Git) | 当工具变更 git 文件且未引用 issue/PR 时提醒 DoD 完成标准 |
 | `forceHttpsUrls` | `boolean` | `false` | 高级设置 (Git) | 在 HTTPS 反向代理后强制将 `http://` 转换为 `https://` |
 | `showChatHeaderButton` | `boolean` | `true` | 高级设置 (Git) | 在会话界面顶部工具栏显示 Gitea Git 状态按钮 |
+| `repoLinkIcon` | `string` | `"gitea"` | 基础配置 | Git 侧栏仓库链接的图标：`gitea`、`forgejo` 或 `none`（隐藏链接） |
 | `timeoutMs` | `number` | `30000` | 高级设置 (Git) | HTTP 请求超时时间（毫秒，默认 30000） |
 | `webhookSecretEnv` | `string` | `""` | 高级设置 (Webhooks) | 用于校验 `X-Gitea-Signature` 签名的 DSH 凭据键名称 |
 | `enableEcosystemTools` | `boolean` | `false` | 高级设置 (生态系统) | 注册生态系统门面（任务跟踪同步、记忆大脑、事故报告、值班报告、triage 摘要、项目健康度、仓库分析、公开镜像遥测、包注册表） |
