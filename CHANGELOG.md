@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.56] - 2026-12-06
+
+### Repository Link: Configured Instance for the Default Repository (#411)
+- **Dead link over an ssh Host alias**:
+  - An `origin` like `ssh://git@gitbox/owner/repo.git` uses an ssh Host alias, which never matches the configured instance by hostname - the drawer link pointed at `https://gitbox/...` and was dead. Found in the final check of 0.7.55 on this repository's own checkout.
+  - An origin naming the configured default repository (`defaultOwner`/`defaultRepo`, compared without case, the way Gitea and Forgejo look repositories up) now opens on that instance: its scheme, port and sub-path. Any other remote keeps the 0.7.55 behavior.
+
 ## [0.7.55] - 2026-12-06
 
 ### Repository Link in the Git Drawer (#407, external contribution by @pvlb-dev via GH PR 9)
