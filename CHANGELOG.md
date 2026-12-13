@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.57] - 2026-12-14
+
+- Fix: подавленные ошибки больше не исчезают. Фоновый планировщик логирует сбой задачи (`bestEffort(..., 'warn')`), упавший подписчик событий, отказ API в conflict-assistant, fallback merge-file, запись audit-store, mirror-проверки chip и скан package.json оставляют запись с причиной; 8 пустых promise-catch заменены маркером (#413).
+- Fix: `engines.dsh` и четыре DSH-peer-а теперь покрывают 0.3 prerelease-line (`>=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0`), добавлен semver-гейт (#415).
+- Chore: удалён worktree `dsh-gitea-wt-0.8.0` вне `.worktrees` и смерженная ветка `audit-0.7.56` (#414).
+
 ## [0.7.56] - 2026-12-06
 
 ### Repository Link: Configured Instance for the Default Repository (#411)

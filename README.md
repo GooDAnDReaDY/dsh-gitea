@@ -220,7 +220,7 @@ The drawer interface includes a dedicated **Gitea Hub** backed by `/dsh-gitea/hu
 
 ## Requirements
 
-- **DeepSeek Harness** web profile, host compatibility `engines.dsh: >=0.1.7` (matches the supported DSH plugin API used by the plugin).
+- **DeepSeek Harness** web profile, host compatibility `engines.dsh: >=0.1.7` (0.2 and 0.3 lines) (matches the supported DSH plugin API used by the plugin).
 - **Node.js >= 20** in the DSH host runtime.
 - A reachable **Gitea** or **Forgejo** instance (REST API v1) with a personal access token stored in DSH Credentials (`GITEA_TOKEN` by default).
 - Local **git** (any recent version) for worktree tools and the Git Status Chip.

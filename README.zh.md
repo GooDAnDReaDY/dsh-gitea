@@ -209,7 +209,7 @@ graph LR
 
 ## 📦 环境要求
 
-- **DeepSeek Harness** web profile，主机兼容性 `engines.dsh: >=0.1.7`（插件所支持的 DSH 插件 API）。
+- **DeepSeek Harness** web profile，主机兼容性 `engines.dsh: >=0.1.7`（0.2 与 0.3 系列）（插件所支持的 DSH 插件 API）。
 - DSH 宿主运行时需 **Node.js >= 20**。
 - 可访问的 **Gitea** 或 **Forgejo** 实例（REST API v1），并将个人访问令牌保存于 DSH Credentials（默认 `GITEA_TOKEN`）。
 - 本机安装 **git**（任意较新版本）以支持 Worktree 工具与 Git Status Chip。
