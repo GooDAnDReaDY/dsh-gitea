@@ -1,3 +1,8 @@
+## [0.7.58] - 2026-12-14
+
+- Release: 0.7.57 cannot be published on npm ? the registry permanently reserves a version that was published and then unpublished ("Cannot stage previously published version"). 0.7.58 carries the same changes so users can install a version that admits DSH 0.3.0-rc.1 (GitHub #10).
+- Fix: `engines.dsh` and DSH peers cover the 0.3 prerelease line; suppressed failures leave a trace (see 0.7.57 entries).
+
 # Changelog
 
 ## [0.7.57] - 2026-12-14
