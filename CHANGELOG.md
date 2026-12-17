@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.60] - 2026-12-17
+
+- Fix: `deploy.sh verify` and `post_install_checks` accept DSH's HTTP 401 authentication challenge as a live response instead of requiring 2xx; HTTP 5xx and unreachable endpoints still fail the probe (#425).
+- Docs: README EN/RU/ZH Requirements show the exact declared `engines.dsh` range (`>=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0`) so `dsh-plugin doctor` passes on the release candidate; docs-consistency test allows host-range literals from `package.json`.
+
 ## [0.7.59] - 2026-12-17
 
 ### Security & path hardening (#418, #419, #420)
