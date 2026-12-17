@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.61] - 2026-12-17
+
+- Fix: `deploy.sh verify` and `post_install_checks` poll `WEB_BASE` for up to 30 seconds after service restart instead of a single immediate fetch, so the canonical install/verify gate no longer fails while DSH is still binding its port (#425).
+
 ## [0.7.60] - 2026-12-17
 
 - Fix: `deploy.sh verify` and `post_install_checks` accept DSH's HTTP 401 authentication challenge as a live response instead of requiring 2xx; HTTP 5xx and unreachable endpoints still fail the probe (#425).
