@@ -39,7 +39,7 @@
 
 When autonomous AI coding agents perform complex multi-step development in DeepSeek Harness, they require seamless access to issue trackers, pull request review workflows, branch creation, and isolated workspace worktrees without risking repository corruption or leaking credentials into chat logs.
 
-**`@goodandready/dsh-gitea`** bridges DeepSeek Harness to self-hosted **Gitea** and **Forgejo** instances. It equips agents with a registered surface of 12 resource facades (plus an opt-in ecosystem facade) covering 99 underlying actions, registers a live **Git Status Chip** directly in the Web UI chat header, and enforces safety rails (`confirm: true` merge guards and dedicated write wrappers).
+**`@goodandready/dsh-gitea`** bridges DeepSeek Harness to self-hosted **Gitea** and **Forgejo** instances. It equips agents with a registered surface of 12 resource facades (plus an opt-in ecosystem facade) covering 99 underlying actions, plus 136 compatibility aliases (123 active by default; the rest are ecosystem-gated) that keep historical tool names callable with deferred loading, registers a live **Git Status Chip** directly in the Web UI chat header, and enforces safety rails (`confirm: true` merge guards and dedicated write wrappers).
 
 ---
 
@@ -145,7 +145,9 @@ All tools infer `owner` and `repo` automatically from the active workspace's `gi
 | `gitea_mirror_sync_status` | Mirror | Inspects mirror sync status, commit lag, and triggers synchronization (Gitea <-> GitHub) | ⚠️ Sync requires `confirm: true` |
 | `gitea_webhook_sandbox` | Webhooks | Webhook Sandbox & Replayer: inspect raw buffered events and replay payloads locally | ⚠️ Clear requires `confirm: true` |
 
-*(Note: every historical per-action tool name — 137 compatibility aliases, including renamed ones such as `gitea_ai_review` — remains fully supported via automatic backward-compatibility mapping.)*
+*(Note: every historical per-action tool name — 136 compatibility aliases total, 123 registered by default, including renamed ones such as `gitea_ai_review` — remains fully supported via automatic backward-compatibility mapping. Alias schemas use the canonical tool's own parameters and request deferred loading.)*
+
+On the `gitea_release_mgmt` facade, `release_now` runs the merged-PR release plan (`gitea_releases` action `plan`), while `release_plan` runs the Conventional Commits analyzer (`gitea_release_plan`); the two actions are distinct and never shadow each other.
 
 ---
 
@@ -220,7 +222,7 @@ The drawer interface includes a dedicated **Gitea Hub** backed by `/dsh-gitea/hu
 
 ## Requirements
 
-- **DeepSeek Harness** web profile, host compatibility `engines.dsh: >=0.1.7` (0.2 and 0.3 lines) (matches the supported DSH plugin API used by the plugin).
+- **DeepSeek Harness** web profile, host compatibility `engines.dsh: >=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0` (0.2 and 0.3 lines) (matches the supported DSH plugin API used by the plugin).
 - **Node.js >= 20** in the DSH host runtime.
 - A reachable **Gitea** or **Forgejo** instance (REST API v1) with a personal access token stored in DSH Credentials (`GITEA_TOKEN` by default).
 - Local **git** (any recent version) for worktree tools and the Git Status Chip.
@@ -293,6 +295,7 @@ The server half of the plugin exposes HTTP routes for web chip polling, commit v
 - **Plaintext transport warning**: if `baseUrl` uses `http://` to a non-loopback host, every tool result and the settings payload carry a `transportWarning` - the Gitea token would travel unencrypted. Point `baseUrl` at HTTPS (or a TLS-terminating reverse proxy) to clear it.
 - **Fail-Closed Loopback Isolation**:- **Fail-Closed Loopback Isolation**: When running in standalone or test environments without the Connection service, endpoints fall back to strict local loopback gating (`127.0.0.1`, `::1`). Unauthenticated non-loopback clients are denied access.
 - **Strict Write Verification**: Mutating operations (such as updating Gitea instances or hub actions) require valid same-origin headers and authenticated sessions, preventing unauthorized tampering with `baseUrl` or credential references.
+- **Session-Pinned Path Guard**: Hub mutations, conflict resolution and release-assistant preflight accept local paths only inside session-pinned repositories, canonicalizing `..` and symlinks before comparison; conflict writes are confined to the repository and `checkTests` requires explicit confirmation.
 - **Webhook HMAC Authentication**: Inbound webhook events (`/dsh-gitea/webhook`) are cryptographically verified using HMAC-SHA256 signatures against `webhookSecretEnv`.
 
 ## 🔒 HTTPS and mixed content

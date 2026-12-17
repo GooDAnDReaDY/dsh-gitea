@@ -39,7 +39,7 @@
 
 在 DeepSeek Harness 中进行多阶段自主编码任务时，智能体需要与私有代码托管平台的 Issue 任务看板、Pull Request 代码审查、多分支开发及独立工作树（Worktree）紧密交互。传统方式下，智能体缺乏统一的权限模型与状态感知，极易产生分支冲突或破坏主干。
 
-**`@goodandready/dsh-gitea`** 实现了 DeepSeek Harness 与私有化部署 **Gitea** 及 **Forgejo** 实例的深度对接。智能体的注册界面为 12 个资源门面（另含可选启用的生态系统门面），覆盖 99 个底层操作；135 个兼容别名保证所有历史工具名继续可用。插件在 Web UI 聊天头部注入实时 **Git Status Chip** 状态胶囊，并设置严格的安全护栏（PR 合并与工作树删除强制要求 `confirm: true`）。
+**`@goodandready/dsh-gitea`** 实现了 DeepSeek Harness 与私有化部署 **Gitea** 及 **Forgejo** 实例的深度对接。智能体的注册界面为 12 个资源门面（另含可选启用的生态系统门面），覆盖 99 个底层操作；136 个兼容别名（默认注册 123 个，其余随生态系统门面启用）通过延迟加载保持所有历史工具名可用。插件在 Web UI 聊天头部注入实时 **Git Status Chip** 状态胶囊，并设置严格的安全护栏（PR 合并与工作树删除强制要求 `confirm: true`）。
 
 ---
 
@@ -142,7 +142,9 @@ graph LR
 | `gitea_mirror_sync_status` | Mirror | 检查公开镜像双向同步状态、提交延迟并触发同步 (Gitea <-> GitHub) | ⚠️ 同步需要 `confirm: true` |
 | `gitea_webhook_sandbox` | Webhooks | Webhook 沙盒与事件重放：检查缓冲的原始请求并在本地重放 | ⚠️ 清空需要 `confirm: true` |
 
-*(说明：全部 137 个历史工具名——包括已重命名的 `gitea_ai_review`——均通过无缝兼容映射保持 100% 可用)。*
+*(说明：共 136 个历史兼容别名（默认激活 123 个），包括已重命名的 `gitea_ai_review`，均通过无缝兼容映射保持 100% 可用。别名 schema 使用对应工具的自身参数并请求延迟加载)。*
+
+在 `gitea_release_mgmt` 门面中，`release_now` 执行基于已合并 PR 的发布计划（`gitea_releases` 的 `plan` 动作），`release_plan` 执行 Conventional Commits 分析器（`gitea_release_plan`）；两个动作互不覆盖。
 
 ---
 
@@ -209,7 +211,7 @@ graph LR
 
 ## 📦 环境要求
 
-- **DeepSeek Harness** web profile，主机兼容性 `engines.dsh: >=0.1.7`（0.2 与 0.3 系列）（插件所支持的 DSH 插件 API）。
+- **DeepSeek Harness** web profile，主机兼容性 `engines.dsh: >=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0`（0.2 与 0.3 系列）（插件所支持的 DSH 插件 API）。
 - DSH 宿主运行时需 **Node.js >= 20**。
 - 可访问的 **Gitea** 或 **Forgejo** 实例（REST API v1），并将个人访问令牌保存于 DSH Credentials（默认 `GITEA_TOKEN`）。
 - 本机安装 **git**（任意较新版本）以支持 Worktree 工具与 Git Status Chip。
@@ -331,4 +333,5 @@ dsh-gitea 提供 `giteaEvents` 服务，向外部遥测组件（如 `@goodandrea
 - **明文传输警告**：当 `baseUrl` 对非回环主机使用 `http://` 时，每个工具结果和设置载荷都会携带 `transportWarning` - Gitea 令牌将明文跨网络传输。将 `baseUrl` 指向 HTTPS（或 TLS 终止的反向代理）即可消除。
 - **故障默认关闭 (Fail-Closed) 本地回环回退**:- **故障默认关闭 (Fail-Closed) 本地回环回退**: 在无 Connection 服务的单机或测试环境中，仅允许受信任的本地回环 (`127.0.0.1`, `::1`) 访问，远程客户端默认阻断。
 - **严格写入校验**: 修改 Gitea 实例或执行合并/关闭等写操作时，严格校验同源策略与会话凭证，杜绝恶意篡改 `baseUrl` 或外泄凭据。
+- **会话固定路径防护**: Hub 变更、冲突解决与 release-assistant 预检仅接受会话固定仓库内的本地路径，在比较前规范化 `..` 与符号链接；冲突写入被限制在仓库范围内，且 `checkTests` 需要显式确认。
 - **Webhook HMAC 验签**: 接收来自 Gitea 的事件推送 (`/dsh-gitea/webhook`) 时，使用配置在 `webhookSecretEnv` 中的密钥进行 HMAC-SHA256 签名比对验证。

@@ -1,9 +1,28 @@
+# Changelog
+
+## [0.7.59] - 2026-12-17
+
+### Security & path hardening (#418, #419, #420)
+- Session-pinned cwd allowlist now canonicalizes both pinned roots and requested paths (`realpath` + `path.resolve`) before comparison: `..` and symlink traversal can no longer escape a pinned repository; hub mutations with such a cwd return 403.
+- `resolveMergeConflicts` validates every target path before writing, rejects absolute/traversal targets, confines writes to the repository, and reports `git add`/`git commit` failures instead of returning `applied: true`.
+- `POST /dsh-gitea/release-assistant` rejects `cwd` outside session-pinned repositories and requires `confirm: true` before `checkTests` runs `npm test`.
+
+### Tool surface, routing & analytics (#421, #422, #423, #427)
+- Compatibility aliases use their canonical tool's own parameter schema (instead of the whole facade union) and register with `deferLoading: true`. The `tool-surface` test now measures actual `apply()` output: 135 default tools and ~100 KB schemas, bounded by 140 tools / 110 KB; eager facades remain within 20 tools / 24 KB. README and DESIGN document 136 aliases (123 active by default).
+- `gitea_usage_report` counts facade calls made through the registered `execute` path.
+- `gitea_release_mgmt` facade actions are disambiguated: `release_now` routes to `gitea_releases` action `plan`, while `release_plan` routes to `gitea_release_plan`; `buildFacadeRoutes` now throws on duplicate action names.
+- `GiteaClient` validates label/release/webhook/milestone/actions ids and returns a validation error instead of requesting `/null`.
+
+### Operations & hygiene (#424, #425, #426, #428)
+- Removed dead exports `buildAliasManifest`, `matchRouteTemplates`, and `isWorktreeTool`.
+- `deploy.sh verify` probes `WEB_BASE` over HTTP with a 5-second timeout and fails on non-2xx responses.
+- Release pipeline uses npm's real `--allow-same-version` flag instead of the unknown `--allow-same-root`.
+- `publish-github.sh` FORBIDDEN guard checks raw tree entries that are both allowed and forbidden, making the refusal branch reachable.
+
 ## [0.7.58] - 2026-12-14
 
 - Release: 0.7.57 cannot be published on npm ? the registry permanently reserves a version that was published and then unpublished ("Cannot stage previously published version"). 0.7.58 carries the same changes so users can install a version that admits DSH 0.3.0-rc.1 (GitHub #10).
 - Fix: `engines.dsh` and DSH peers cover the 0.3 prerelease line; suppressed failures leave a trace (see 0.7.57 entries).
-
-# Changelog
 
 ## [0.7.57] - 2026-12-14
 
