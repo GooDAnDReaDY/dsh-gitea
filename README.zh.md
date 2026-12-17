@@ -83,7 +83,7 @@ graph LR
 
 | 工具名称 | 分类 | 功能描述 | 安全校验 |
 |:---|:---|:---|:---|
-| `gitea_labels` | 标签管理 | 统一标签管理门面：`list`, `create`, `delete`, `set` | - |
+| `gitea_labels` | 标签管理 | 统一标签管理门面：`list`, `create`, `delete`, `set`, `add_to_issue` | - |
 | `gitea_milestones` | 里程碑 | 统一里程碑管理门面：`list`, `create`, `update`, `delete` | ⚠️ 删除需 `confirm: true` |
 | `gitea_releases` | 发布管理 | 统一发布版本管理门面：`list`, `create`, `update`, `delete`, `plan`, `notes` | ⚠️ 删除需 `confirm: true` |
 | `gitea_ci` | CI / Actions | 统一 CI 工作流管理门面：`status`, `jobs`, `rerun`, `explain` | ⚠️ 重新运行需 `confirm: true` |
@@ -113,6 +113,7 @@ graph LR
 | `gitea_worktree_remove` | Worktree | 清理并删除已合并的工作树目录 | ⚠️ 强制要求 `confirm: true` |
 | `gitea_issue_templates` | Issue 管理 | 获取并验证 `.gitea/ISSUE_TEMPLATE` 中标准化的 YAML Issue 模版 | - |
 | `gitea_git_graph`    | Git 图谱 | 可视化拓扑提交图谱、等宽轨道分支、分支/标签及 CI 状态 | - |
+| `gitea_code_search` | 代码搜索 | 仓库代码搜索：有工作副本时优先本地 `git grep`，否则回退 Gitea API（已克隆时优先 codegraph/fff） | - |
 | `gitea_repo_search`  | 发现探索 | 检索 Gitea 实例内的公开与私有代码仓库 | - |
 | `gitea_whoami`       | 认证信息 | 返回当前鉴权 Token 对应的用户信息与权限范围 | - |
 | `gitea_release_assistant` | 版本发布 | 一键 SemVer 校验、多语言变更日志生成与发布前就绪检查 | - |
@@ -124,7 +125,7 @@ graph LR
 | `gitea_memory_brain_sync` | 生态集成 | 将核心事实、Issue 与 PR 上下文自动同步并持久化至 Memory Brain | - |
 | `gitea_incident_report` | 故障协同 | 自动生成标准化故障工单，支持 API 凭证与私钥块严格脱敏 | - |
 | `gitea_ci_logs_analyze` | CI/Actions | 深度根因分析 (RCA)：定位失败步骤、智能分类故障类型、提取脱敏日志片段并给出修复建议 | - |
-| `gitea_action_card` | Generative UI | 会话聊天中的生成式 UI 交互卡片，支持 Issue、PR 与分支的一键快捷操作与即时状态反馈 | - |
+| `gitea_action_card` | Generative UI | 会话聊天中的生成式 UI 交互卡片，支持 Issue、PR 与分支的一键快捷操作与即时状态反馈；自包含 HTML，内联主题样式且无外部脚本 | - |
 | `gitea_pr_stack_status` | Pull Requests | 分析堆叠 PR (Stacked PRs) 依赖链、调用深度及变基就绪状态 | - |
 | `gitea_pr_stack_rebase` | Pull Requests | 级联变基子分支至最新基线分支，支持冲突自动回滚保护与租约强制推送 | - |
 | `gitea_conflict_analyze` | Git & Conflicts | 内存中三方合并冲突沙箱分析与代码块智能归类（导入、依赖包、排版与语义冲突） | - |
@@ -207,7 +208,7 @@ graph LR
 ### 8. 版本发布助手与实时 SSE 事件流
 
 - **版本发布助手 (`gitea_release_assistant`)**：严格执行 SemVer 版本步进检查、多语言更新日志生成与环境就绪检查。
-- **实时 SSE 事件流 (`/dsh-gitea/sse`)**：提供低延迟 Server-Sent Events 推送，内置心跳保活、断线重连与多标签页去重。
+- **实时 SSE 事件流 (`/dsh-gitea/sse`)**：提供低延迟 Server-Sent Events 推送，内置心跳保活与多标签页去重；流关闭时 Events 面板保留 5 秒轮询作为回退。
 
 ## 📦 环境要求
 
@@ -291,6 +292,8 @@ dsh-gitea:
 npm test
 ```
 
+测试套件跨平台：在 Windows 上，依赖 bash 的 deploy/publish 检查在可用时使用 Git Bash，否则显式跳过；npm 调用会自动解析 Windows 命令解释器。
+
 ---
 
 ## 📄 开源许可证
@@ -304,7 +307,7 @@ createIssue({ owner, repo, title, body, labels, externalRef }) 会复用已配�
 Gitea 地址和凭据，校验仓库名称，并返回包含 ok、number 和 url 的规范化 issue
 对象。它不会启动任何代理会话。
 
-externalRef 会写入隐藏的正文标记，便于合作插件追踪请求来源。缺少配置或
+externalRef 在写入隐藏的正文标记前会校验为安全标识符（字母、数字、`.`、`_`、`:`、`/`、`#`、`-`；禁止 `--`），便于合作插件追踪请求来源。缺少配置或
 API 失败时返回结构化错误，调用方必须安全失败。任务供应的规范消费者契约是
 dsh-drives.task-provision.v1。
 
@@ -334,4 +337,6 @@ dsh-gitea 提供 `giteaEvents` 服务，向外部遥测组件（如 `@goodandrea
 - **故障默认关闭 (Fail-Closed) 本地回环回退**:- **故障默认关闭 (Fail-Closed) 本地回环回退**: 在无 Connection 服务的单机或测试环境中，仅允许受信任的本地回环 (`127.0.0.1`, `::1`) 访问，远程客户端默认阻断。
 - **严格写入校验**: 修改 Gitea 实例或执行合并/关闭等写操作时，严格校验同源策略与会话凭证，杜绝恶意篡改 `baseUrl` 或外泄凭据。
 - **会话固定路径防护**: Hub 变更、冲突解决与 release-assistant 预检仅接受会话固定仓库内的本地路径，在比较前规范化 `..` 与符号链接；冲突写入被限制在仓库范围内，且 `checkTests` 需要显式确认。
+- **确认守卫与 Git 参数安全**: 破坏性工具和 Hub 操作（`merge`、`close`、`stack-rebase`、worktree `clean`/`gc`、`webhook-clear`）必须显式传入布尔值 `confirm: true`；Web UI 在明确点击按钮时发送。传给 git 的分支与 remote 名称会校验并拒绝选项式值；写路径（冲突解决、镜像推送、worktree、commit/push）需要配置 `gitWrapper`。
+- **自包含操作卡片**: 生成的卡片 HTML 内嵌 DSH 主题样式（无外部 CDN 脚本），并在运行时按 DSH 挂载路径解析 Hub 地址。
 - **Webhook HMAC 验签**: 接收来自 Gitea 的事件推送 (`/dsh-gitea/webhook`) 时，使用配置在 `webhookSecretEnv` 中的密钥进行 HMAC-SHA256 签名比对验证。

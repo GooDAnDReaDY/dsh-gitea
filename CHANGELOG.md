@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.62] - 2026-12-17
+
+### Security & input hardening (#433, #434, #435, #436, #441)
+- `gitea_code_search` and mirror sync validate branch and remote names before `git` is invoked, rejecting option-like values (`--open-files-in-pager`, `--force`, etc.); shared `lib/git-args.js` also backs `pr-rebase`.
+- `gitea_worktree_gc` requires explicit `confirm: true` together with `prune: true`; the tool schema exposes `confirm`, and Hub `clean`/`gc` now performs the real prune in the pinned repository directory.
+- Hub POST destructive actions (`merge`, `close`, `clean`/`gc`, `stack-rebase`, `webhook-clear`) require explicit boolean `confirm: true`; the Web UI sends it on an explicit button click, `stack-rebase` no longer defaults to confirmed, and `gitea_issue_comment_delete` requires strict boolean confirmation.
+- Conflict resolution mutations and mirror git pushes require a configured `gitWrapper`; Hub mirror sync passes the wrapper/settings through.
+- `task-service` validates `externalRef` (safe identifier, no `--`) before writing the hidden idempotency marker.
+
+### UI, compatibility & docs (#437, #438, #439, #440)
+- Action cards are self-contained HTML: inline DSH theme styles replace the external gstatic.com script, Hub requests resolve the DSH mount path at runtime, and destructive card buttons send explicit confirmation.
+- Remaining dead/test-only exports were removed or wired (`compareSemver` now backs SemVer validation); test hooks are documented and guarded by `test/export-hygiene.test.mjs`.
+- Windows portability: npm invocations resolve `cmd.exe` on Windows, bash-backed deploy/publish tests locate Git Bash or skip explicitly, and the test suite passes on Windows.
+- Documentation: package.json description, README EN/RU/ZH (`gitea_labels`, `gitea_code_search`, SSE reconnect wording, confirm/wrapper/card security notes, externalRef validation), and webhook-signature comment are synchronized with actual behavior.
+
 ## [0.7.61] - 2026-12-17
 
 - Fix: `deploy.sh verify` and `post_install_checks` poll `WEB_BASE` for up to 30 seconds after service restart instead of a single immediate fetch, so the canonical install/verify gate no longer fails while DSH is still binding its port (#425).

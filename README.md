@@ -83,7 +83,7 @@ All tools infer `owner` and `repo` automatically from the active workspace's `gi
 
 | Tool Name | Scope | Description | Safety Requirements |
 |:---|:---|:---|:---|
-| `gitea_labels` | Labels | Consolidated label facade: `list`, `create`, `delete`, `set` | - |
+| `gitea_labels` | Labels | Consolidated label facade: `list`, `create`, `delete`, `set`, `add_to_issue` | - |
 | `gitea_milestones` | Milestones | Consolidated milestone facade: `list`, `create`, `update`, `delete` | ⚠️ Delete requires `confirm: true` |
 | `gitea_releases` | Releases | Consolidated release facade: `list`, `create`, `update`, `delete`, `plan`, `notes` | ⚠️ Delete requires `confirm: true` |
 | `gitea_ci` | CI / Actions | Consolidated CI facade: `status`, `jobs`, `rerun`, `explain` | ⚠️ Rerun requires `confirm: true` |
@@ -114,7 +114,7 @@ All tools infer `owner` and `repo` automatically from the active workspace's `gi
 | `gitea_worktree_remove` | Worktrees | Prunes and deletes completed worktrees | ⚠️ Requires `confirm: true` |
 | `gitea_issue_templates` | Issues | Lists and validates standardized Gitea YAML issue templates from `.gitea/ISSUE_TEMPLATE` | - |
 | `gitea_git_graph`    | Git & Graph | Visual topological commit graph with monospace lanes, branch/tag refs, and CI statuses | - |
-| `gitea_code_search` | Discovery | Server-side code search across a repo (Gitea API; prefer local codegraph/fff when cloned) | - |
+| `gitea_code_search` | Discovery | Repository code search: local `git grep` when a working copy is available, Gitea API probe as fallback (prefer local codegraph/fff when cloned) | - |
 | `gitea_repo_search`  | Discovery | Searches repositories across the Gitea instance | - |
 | `gitea_flavor` | Discovery | Detect gitea/forgejo flavor + feature notes | - |
 | `gitea_whoami`       | Auth | Returns authenticated user details and permissions | - |
@@ -127,7 +127,7 @@ All tools infer `owner` and `repo` automatically from the active workspace's `gi
 | `gitea_memory_brain_sync` | Ecosystem | Synchronizes and indexes long-term facts, issues, and PRs into Memory Brain | - |
 | `gitea_incident_report` | Incident | Generates sanitized incident tickets with automatic secret & private key masking | - |
 | `gitea_ci_logs_analyze` | CI & Actions | Root Cause Analysis (RCA) on failed Actions logs: step localization, error classification, and fix recommendations | - |
-| `gitea_action_card` | Generative UI | Interactive Generative UI Action Cards in chat for issues, PRs, and git branches with instant one-click actions | - |
+| `gitea_action_card` | Generative UI | Interactive Generative UI Action Cards in chat for issues, PRs, and git branches with one-click actions; self-contained HTML with inline theme styles and no external scripts | - |
 | `gitea_pr_stack_status` | Pull Requests | Inspects stacked PR chains, dependency depth, and cascading rebase readiness | - |
 | `gitea_pr_stack_rebase` | Pull Requests | Cascading rebase of child PRs onto updated base branch with conflict abort safety | - |
 | `gitea_conflict_analyze` | Git & Conflicts | In-memory 3-way merge conflict analysis with hunk categorization (imports, packages, syntax, semantic) | - |
@@ -218,7 +218,7 @@ The drawer interface includes a dedicated **Gitea Hub** backed by `/dsh-gitea/hu
 ### 8. Release Assistant & Real-Time Event Streaming
 
 - **Release Assistant (`gitea_release_assistant`)**: SemVer increment validation, multi-language changelog generation, test suite verification, and preflight checks.
-- **Real-Time SSE Streaming (`/dsh-gitea/sse`)**: Server-Sent Events stream with heartbeat keepalive, auto-reconnect resilience, and multi-tab broadcast deduplication.
+- **Real-Time SSE Streaming (`/dsh-gitea/sse`)**: Server-Sent Events stream with heartbeat keepalive and multi-tab broadcast deduplication; the Events panel keeps 5-second polling as a fallback when the stream closes.
 
 ## Requirements
 
@@ -296,6 +296,8 @@ The server half of the plugin exposes HTTP routes for web chip polling, commit v
 - **Fail-Closed Loopback Isolation**:- **Fail-Closed Loopback Isolation**: When running in standalone or test environments without the Connection service, endpoints fall back to strict local loopback gating (`127.0.0.1`, `::1`). Unauthenticated non-loopback clients are denied access.
 - **Strict Write Verification**: Mutating operations (such as updating Gitea instances or hub actions) require valid same-origin headers and authenticated sessions, preventing unauthorized tampering with `baseUrl` or credential references.
 - **Session-Pinned Path Guard**: Hub mutations, conflict resolution and release-assistant preflight accept local paths only inside session-pinned repositories, canonicalizing `..` and symlinks before comparison; conflict writes are confined to the repository and `checkTests` requires explicit confirmation.
+- **Confirm Guard & Git Argument Safety**: Destructive tool and Hub actions (`merge`, `close`, `stack-rebase`, worktree `clean`/`gc`, `webhook-clear`) require an explicit boolean `confirm: true`; the Web UI sends it on an explicit button click. Branch and remote names passed to git are validated against option-like values, and write paths (conflict resolution, mirror push, worktrees, commit/push) require a configured `gitWrapper`.
+- **Self-Contained Action Cards**: Generative UI card HTML embeds inline DSH theme styles (no external CDN scripts) and resolves the Hub endpoint against the DSH mount path at runtime.
 - **Webhook HMAC Authentication**: Inbound webhook events (`/dsh-gitea/webhook`) are cryptographically verified using HMAC-SHA256 signatures against `webhookSecretEnv`.
 
 ## 🔒 HTTPS and mixed content
@@ -331,6 +333,8 @@ Run the comprehensive unit and integration test suite:
 npm test
 ```
 
+The suite is cross-platform: on Windows the bash-backed deploy/publish checks use Git Bash when available and are explicitly skipped otherwise, while the npm invocations resolve the Windows command interpreter automatically.
+
 ---
 
 ## 📄 License
@@ -345,10 +349,11 @@ labels, externalRef }) method reuses the configured Gitea URL and credential,
 validates repository segments, and returns a normalized issue object with
 ok, number, and url. It never starts an agent session.
 
-externalRef is copied into a hidden body marker so cooperating plugins can
-trace the issue they requested. Missing configuration and API failures are
-returned as structured errors; consumers must fail closed. The canonical
-consumer contract for task provisioning is
+externalRef is validated as a safe identifier (letters, digits, `.`, `_`, `:`,
+`/`, `#`, `-`; no `--`) before being copied into a hidden body marker so cooperating
+plugins can trace the issue they requested. Missing configuration and API
+failures are returned as structured errors; consumers must fail closed. The
+canonical consumer contract for task provisioning is
 dsh-drives.task-provision.v1.
 
 ### Gitea Events Service (`giteaEvents`)
