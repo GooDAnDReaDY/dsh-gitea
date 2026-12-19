@@ -1,4 +1,9 @@
 # Changelog
+## 0.7.63 (2026-12-19)
+
+- DSH 0.3 Desktop (#444): one-click updater honors the admitted owner Peer from DSH 0.3 WebServer for shell-forwarded requests; legacy checks remain.
+- Hygiene (#445): replaced two silent catch blocks in lib/client.js with debug logging.
+
 
 ## [0.7.62] - 2026-12-17
 
