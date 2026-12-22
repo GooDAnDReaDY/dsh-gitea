@@ -1,3 +1,8 @@
+## 0.7.64 (2026-12-22)
+
+### Fixed
+- `/dsh-gitea/webhook` declares `auth: 'anonymous'` for DSH 0.3 (#448).
+
 # Changelog
 ## 0.7.63 (2026-12-19)
 
