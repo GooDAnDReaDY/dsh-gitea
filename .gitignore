@@ -9,3 +9,4 @@ credentials.yaml
 *.log
 .worktrees/
 dist/
+openwiki/
