@@ -39,7 +39,7 @@
 
 在 DeepSeek Harness 中进行多阶段自主编码任务时，智能体需要与私有代码托管平台的 Issue 任务看板、Pull Request 代码审查、多分支开发及独立工作树（Worktree）紧密交互。传统方式下，智能体缺乏统一的权限模型与状态感知，极易产生分支冲突或破坏主干。
 
-**`@goodandready/dsh-gitea`** 实现了 DeepSeek Harness 与私有化部署 **Gitea** 及 **Forgejo** 实例的深度对接。智能体的注册界面为 12 个资源门面（另含可选启用的生态系统门面），覆盖 99 个底层操作；136 个兼容别名（默认注册 123 个，其余随生态系统门面启用）通过延迟加载保持所有历史工具名可用。插件在 Web UI 聊天头部注入实时 **Git Status Chip** 状态胶囊，并设置严格的安全护栏（PR 合并与工作树删除强制要求 `confirm: true`）。
+**`@goodandready/dsh-gitea`** 实现了 DeepSeek Harness 与私有化部署 **Gitea** 及 **Forgejo** 实例的深度对接。智能体默认注册表面为 13 个资源门面（另含可选启用的生态系统门面），覆盖 101 个底层操作；138 个兼容别名（在可选的 `toolSurface: "full"` 模式下激活 125 个，其余随生态系统门面启用）通过延迟加载保持所有历史工具名可用。插件在 Web UI 聊天头部注入实时 **Git Status Chip** 状态胶囊，并设置严格的安全护栏（PR 合并与工作树删除强制要求 `confirm: true`）。
 
 ---
 
@@ -49,7 +49,7 @@
 graph LR
     subgraph DSH ["DeepSeek Harness 智能体平台"]
         UI["Web UI 聊天头部<br/>(Git Status 状态胶囊)"]
-        Agent["自主智能体<br/>(12 个资源门面)"]
+        Agent["自主智能体<br/>(13 个资源门面)"]
         Creds["凭据安全存储中心<br/>(GITEA_TOKEN 引用)"]
     end
 
@@ -77,7 +77,7 @@ graph LR
 
 ## ✨ 核心特性深度解析
 
-### 1. 智能体结构化工具全家桶（12 个门面，99 个操作）
+### 1. 智能体结构化工具全家桶（13 个门面，101 个操作）
 
 当智能体未显式指定 `owner` 与 `repo` 时，插件自动从当前工作区的 `git remote get-url origin` 智能解析项目信息。
 
@@ -143,7 +143,7 @@ graph LR
 | `gitea_mirror_sync_status` | Mirror | 检查公开镜像双向同步状态、提交延迟并触发同步 (Gitea <-> GitHub) | ⚠️ 同步需要 `confirm: true` |
 | `gitea_webhook_sandbox` | Webhooks | Webhook 沙盒与事件重放：检查缓冲的原始请求并在本地重放 | ⚠️ 清空需要 `confirm: true` |
 
-*(说明：共 136 个历史兼容别名（默认激活 123 个），包括已重命名的 `gitea_ai_review`，均通过无缝兼容映射保持 100% 可用。别名 schema 使用对应工具的自身参数并请求延迟加载)。*
+*(说明：共 138 个历史兼容别名（在可选的 `toolSurface: "full"` 模式下激活 125 个），包括已重命名的 `gitea_ai_review`，均通过无缝兼容映射保持 100% 可用。默认 `toolSurface: "facades"` 仅注册 13 个资源门面；别名 schema 使用对应工具的自身参数并请求延迟加载)。*
 
 在 `gitea_release_mgmt` 门面中，`release_now` 执行基于已合并 PR 的发布计划（`gitea_releases` 的 `plan` 动作），`release_plan` 执行 Conventional Commits 分析器（`gitea_release_plan`）；两个动作互不覆盖。
 
@@ -210,6 +210,12 @@ graph LR
 - **版本发布助手 (`gitea_release_assistant`)**：严格执行 SemVer 版本步进检查、多语言更新日志生成与环境就绪检查。
 - **实时 SSE 事件流 (`/dsh-gitea/sse`)**：提供低延迟 Server-Sent Events 推送，内置心跳保活与多标签页去重；流关闭时 Events 面板保留 5 秒轮询作为回退。
 
+- **PR Review Workbench（`gitea_pr_brief`）**：只读优先的单一 PR 简报，聚合 PR 元数据/差异、合并就绪度、CI 状态及失败 RCA、策略检查、冲突分析（提供本地 checkout 时）与审查者建议。可选评论/审查/合并动作需要 `confirm: true`，未通过就绪检查时拒绝合并。同一简报通过 `GET /dsh-gitea/pr-brief` 与 Web UI 抽屉 **PR Brief** 标签页提供。
+- **声明式自动化（`gitea_automation`，`gitea_automations` 门面）**：`.gitea/automation.json` 中的规则可匹配 Webhook 事件、标签、标题/正文、作者、分支及变更路径，然后增删/设置标签、评论、关闭或指派。`read`/`validate`/`simulate` 只读；`run` 需要 `automationEnabled` 与 `confirm: true`。启用 `automationEnabled` 后，签名 Webhook 自动执行未标记 `requiresConfirmation` 的规则，并为每次执行写入审计。
+- **持久化 API 缓存与限流 Governor**：GET 响应持久化到 `~/.dsh/storages/dsh-gitea/api-cache/`，支持 ETag/TTL；过期数据仅在网络/5xx/429 失败时以显式 `stale: true` 返回。单实例 governor 控制并发与滑动窗口，并遵循 `Retry-After`、`429` 与 `X-RateLimit-Reset`。
+- **Release Provenance Verifier**：`gitea_release_assistant` 的 `verify_provenance` 与 `gitea_release_pipeline` 的 `verify` 按 package.json、CHANGELOG、三语 README、engines.dsh、本地 git tag、Gitea tag/release/commit、npm latest、GitHub release、doctor 及可选 production 验证输出结构化 pass/fail/skip 报告。
+- **工具表面配置**：`toolSurface: "facades"`（默认）仅注册 13 个资源门面（生态系统门面仍需单独开启）；`toolSurface: "full"` 追加兼容别名。
+
 ## 📦 环境要求
 
 - **DeepSeek Harness** web profile，主机兼容性 `engines.dsh: >=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0`（0.2 与 0.3 系列）（插件所支持的 DSH 插件 API）。
@@ -245,7 +251,7 @@ dsh-gitea:
 
 ### 配置参数速查表
 
-设置中心 **Settings -> Plugins -> Gitea** 中的卡片将全部 19 个配置项组织为基础与高级设置区域：
+设置中心 **Settings -> Plugins -> Gitea** 中的卡片将全部 25 个配置项组织为基础与高级设置区域：
 
 | 配置项 | 数据类型 | 默认值 | 区域 | 功能说明 |
 |:---|:---|:---|:---|:---|
@@ -268,6 +274,12 @@ dsh-gitea:
 | `bgSchedulerRepo` | `string` | `""` | 高级设置 (调度器) | 后台巡检目标仓库（默认同 `defaultRepo`） |
 | `bgSchedulerWebhook` | `string` | `""` | 高级设置 (调度器) | 用于接收后台巡检摘要的外部 Webhook URL |
 | `instances` | `array` | `[]` | 高级设置 (实例) | 额外 Gitea 实例列表（`name`, `baseUrl`, `tokenEnv`） |
+| `toolSurface` | `string` | `"facades"` | 基础配置 | 智能体工具表面：`facades`（默认仅注册精简资源门面）或 `full`（门面 + 兼容别名）；修改后需重载 |
+| `apiCacheEnabled` | `boolean` | `true` | 高级设置 (API/自动化) | 将 GET 响应持久化缓存到 `~/.dsh/storages/dsh-gitea/api-cache`，支持 ETag/TTL 及显式 `stale: true` 回退 |
+| `apiCacheTtlMs` | `number` | `300000` | 高级设置 (API/自动化) | 持久化 API 缓存的新鲜度 TTL（毫秒） |
+| `apiRateLimitPerMinute` | `number` | `120` | 高级设置 (API/自动化) | 按实例的请求调控滑动窗口（每分钟请求数） |
+| `automationEnabled` | `boolean` | `false` | 高级设置 (API/自动化) | 启用 `.gitea/automation.json` 声明式规则的 action=run 及签名 Webhook 自动化 |
+| `automationRulesPath` | `string` | `".gitea/automation.json"` | 高级设置 (API/自动化) | 仓库相对的自动化规则 JSON 路径 |
 
 > [!IMPORTANT]
 > 切勿将明文 API Token 直接填入 `tokenEnv`。请将 Token 安全保存在 DSH 凭据中心，此处仅填写对应的引用键名。

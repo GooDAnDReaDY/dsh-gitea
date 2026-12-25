@@ -39,7 +39,7 @@
 
 When autonomous AI coding agents perform complex multi-step development in DeepSeek Harness, they require seamless access to issue trackers, pull request review workflows, branch creation, and isolated workspace worktrees without risking repository corruption or leaking credentials into chat logs.
 
-**`@goodandready/dsh-gitea`** bridges DeepSeek Harness to self-hosted **Gitea** and **Forgejo** instances. It equips agents with a registered surface of 12 resource facades (plus an opt-in ecosystem facade) covering 99 underlying actions, plus 136 compatibility aliases (123 active by default; the rest are ecosystem-gated) that keep historical tool names callable with deferred loading, registers a live **Git Status Chip** directly in the Web UI chat header, and enforces safety rails (`confirm: true` merge guards and dedicated write wrappers).
+**`@goodandready/dsh-gitea`** bridges DeepSeek Harness to self-hosted **Gitea** and **Forgejo** instances. It equips agents with a lean default surface of 13 resource facades (plus an opt-in ecosystem facade) covering 101 underlying actions; 138 compatibility aliases (125 active in the opt-in `full` surface mode, the rest ecosystem-gated) stay callable with deferred loading, registers a live **Git Status Chip** directly in the Web UI chat header, and enforces safety rails (`confirm: true` merge guards and dedicated write wrappers).
 
 ---
 
@@ -49,7 +49,7 @@ When autonomous AI coding agents perform complex multi-step development in DeepS
 graph LR
     subgraph DSH ["DeepSeek Harness"]
         UI["Web UI Chat Header<br/>(Git Status Chip)"]
-        Agent["Autonomous Agent<br/>(12 Resource Facades)"]
+        Agent["Autonomous Agent<br/>(13 Resource Facades)"]
         Creds["Credentials Store<br/>(GITEA_TOKEN Ref)"]
     end
 
@@ -77,7 +77,7 @@ graph LR
 
 ## ✨ Full Feature Breakdown
 
-### 1. Agent Tools Suite (12 facades, 99 actions)
+### 1. Agent Tools Suite (13 facades, 101 actions)
 
 All tools infer `owner` and `repo` automatically from the active workspace's `git remote get-url origin` when omitted by the agent.
 
@@ -145,7 +145,7 @@ All tools infer `owner` and `repo` automatically from the active workspace's `gi
 | `gitea_mirror_sync_status` | Mirror | Inspects mirror sync status, commit lag, and triggers synchronization (Gitea <-> GitHub) | ⚠️ Sync requires `confirm: true` |
 | `gitea_webhook_sandbox` | Webhooks | Webhook Sandbox & Replayer: inspect raw buffered events and replay payloads locally | ⚠️ Clear requires `confirm: true` |
 
-*(Note: every historical per-action tool name — 136 compatibility aliases total, 123 registered by default, including renamed ones such as `gitea_ai_review` — remains fully supported via automatic backward-compatibility mapping. Alias schemas use the canonical tool's own parameters and request deferred loading.)*
+*(Note: every historical per-action tool name — 138 compatibility aliases total, 125 active in the opt-in `toolSurface: "full"` mode, including renamed ones such as `gitea_ai_review` — remains fully supported via automatic backward-compatibility mapping. The default `toolSurface: "facades"` profile registers only the 13 resource facades; aliases use the canonical tool's own parameters and request deferred loading.)*
 
 On the `gitea_release_mgmt` facade, `release_now` runs the merged-PR release plan (`gitea_releases` action `plan`), while `release_plan` runs the Conventional Commits analyzer (`gitea_release_plan`); the two actions are distinct and never shadow each other.
 
@@ -220,6 +220,12 @@ The drawer interface includes a dedicated **Gitea Hub** backed by `/dsh-gitea/hu
 - **Release Assistant (`gitea_release_assistant`)**: SemVer increment validation, multi-language changelog generation, test suite verification, and preflight checks.
 - **Real-Time SSE Streaming (`/dsh-gitea/sse`)**: Server-Sent Events stream with heartbeat keepalive and multi-tab broadcast deduplication; the Events panel keeps 5-second polling as a fallback when the stream closes.
 
+- **PR Review Workbench (`gitea_pr_brief`)**: one read-first brief composing PR metadata/diff, merge readiness, CI status with RCA on failures, policy checks, conflict analysis (when a local checkout is supplied), and reviewer suggestions. Optional comment/review/merge actions require `confirm: true`, and merge is refused unless readiness is green. The same brief is exposed through `GET /dsh-gitea/pr-brief` and the Web UI drawer **PR Brief** tab.
+- **Declarative Automation (`gitea_automation`, `gitea_automations` facade)**: repository rules in `.gitea/automation.json` match webhook-style events, labels, titles/bodies, authors, branches, and changed paths, then add/remove/set labels, comment, close, or assign. `read`/`validate`/`simulate` are read-only; `run` requires `automationEnabled` and `confirm: true`. Signed webhooks apply non-confirmation-gated rules automatically when `automationEnabled` is on, with audit entries for every applied rule.
+- **Persistent API Cache & Rate-Limit Governor**: GET responses persist under `~/.dsh/storages/dsh-gitea/api-cache/` with ETag/TTL revalidation; expired data is returned only with explicit `stale: true` on network/5xx/429 failures. Per-instance concurrency/window governor honors `Retry-After`, `429`, and `X-RateLimit-Reset`.
+- **Release Provenance Verifier**: `gitea_release_assistant` action `verify_provenance` and `gitea_release_pipeline` action `verify` produce a structured pass/fail/skip report across package.json, CHANGELOG, README trio, engines.dsh, local git tag, Gitea tag/release/commit, npm latest, GitHub release, doctor, and optional production verification.
+- **Tool-Surface Profiles**: `toolSurface: "facades"` (default) registers only the 13 resource facades (ecosystem facade still opt-in), shrinking the default registered surface and schema payload; `toolSurface: "full"` adds the compatibility aliases.
+
 ## Requirements
 
 - **DeepSeek Harness** web profile, host compatibility `engines.dsh: >=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0` (0.2 and 0.3 lines) (matches the supported DSH plugin API used by the plugin).
@@ -255,7 +261,7 @@ dsh-gitea:
 
 ### Settings Reference Table
 
-The plugin settings card in **Settings -> Plugins -> Gitea** organizes all 19 schema options into intuitive Core and Advanced sections:
+The plugin settings card in **Settings -> Plugins -> Gitea** organizes all 25 schema options into intuitive Core and Advanced sections:
 
 | Key | Type | Default | Section | Description |
 |:---|:---|:---|:---|:---|
@@ -278,6 +284,12 @@ The plugin settings card in **Settings -> Plugins -> Gitea** organizes all 19 sc
 | `bgSchedulerRepo` | `string` | `""` | Advanced (Scheduler) | Target repo for background triage (defaults to `defaultRepo` if empty) |
 | `bgSchedulerWebhook` | `string` | `""` | Advanced (Scheduler) | Optional webhook URL to deliver triage digests to external channel |
 | `instances` | `array` | `[]` | Advanced (Instances) | Additional Gitea instances (`name`, `baseUrl`, `tokenEnv`) configured via profile |
+| `toolSurface` | `string` | `"facades"` | Core | Agent tool surface: `facades` (lean default, resource facades only) or `full` (facades + compatibility aliases); reload required |
+| `apiCacheEnabled` | `boolean` | `true` | Advanced (API/Automation) | Persistent GET response cache under `~/.dsh/storages/dsh-gitea/api-cache` with ETag/TTL revalidation and explicit `stale: true` fallback |
+| `apiCacheTtlMs` | `number` | `300000` | Advanced (API/Automation) | Persistent API cache freshness TTL in milliseconds |
+| `apiRateLimitPerMinute` | `number` | `120` | Advanced (API/Automation) | Per-instance request governor sliding-window limit per minute |
+| `automationEnabled` | `boolean` | `false` | Advanced (API/Automation) | Enable declarative `.gitea/automation.json` rules for action=run and signed webhook automation |
+| `automationRulesPath` | `string` | `".gitea/automation.json"` | Advanced (API/Automation) | Repository-relative automation rules JSON path |
 
 > [!IMPORTANT]
 > Never put the raw API token in the `tokenEnv` field. Store the token securely in DSH Credentials and enter only its reference key name.

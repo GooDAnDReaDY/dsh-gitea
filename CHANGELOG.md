@@ -1,3 +1,19 @@
+## 0.7.67 (2026-12-25)
+
+### Added
+- Tool-surface profiles: `toolSurface: "facades"` (default lean surface with 13 resource facades) and `"full"` (opt-in compatibility aliases); settings UI, docs, and `tool-surface` tests updated.
+- Persistent API cache (`lib/api-cache.js`) under `~/.dsh/storages/dsh-gitea/api-cache/` with ETag/TTL revalidation, per-instance namespaces, explicit `stale: true` fallback on network/429/5xx failures (never 404/403), and config `apiCacheEnabled`/`apiCacheTtlMs`.
+- Per-instance rate-limit governor (`lib/rate-limit-governor.js`) with bounded concurrency, sliding window, `Retry-After`/429/`X-RateLimit-Reset` handling, and config `apiRateLimitPerMinute`.
+- Declarative automation rules in `.gitea/automation.json`: `gitea_automation` / `gitea_automations` facade (`read`, `validate`, `simulate`, `run`), strict validation, label/comment/close/assign actions, audit entries, confirm/config gates, and config-gated signed-webhook automation.
+- PR Review Workbench: `gitea_pr_brief` tool, `GET /dsh-gitea/pr-brief` route, and Web UI drawer **PR Brief** tab composing diff/readiness/CI-RCA/policy/conflicts/reviewers with confirm-gated comment/review/merge actions.
+- Release Provenance Verifier (`lib/release-provenance.js`): `gitea_release_assistant` action `verify_provenance` and `gitea_release_pipeline` action `verify` cross-checking local metadata, git tag, Gitea tag/release/commit, npm latest, GitHub release, doctor, engines.dsh, and optional production verification.
+
+### Fixed
+- `scripts/dsh-plugin-check.mjs` / `scripts/kit/check.mjs` parse both npm pack JSON array and object-keyed output shapes.
+- Audit fixes (#454–#458): PR brief treats policy/conflict blockers as merge blockers and fails closed on policy errors; automation rules reject symlink escapes and preserve existing label IDs; persistent cache env overrides use per-namespace files and clear() flushes to disk; provenance verifier blocks unsafe registry URLs/redirects and formats results accurately; task-service shares cache/governor and loader config updates invalidate cached clients.
+- Rate-limit governor retry timer no longer unrefs while a request is waiting on Retry-After/sliding-window delay (#459); Node 22 and 24 tests both pass.
+- Silent comment-only catch blocks in `lib/` now record `bestEffort` traces so the preflight AST gate passes without changing recovery semantics (#460).
+
 ## 0.7.66 (2026-12-24)
 
 ### Added
