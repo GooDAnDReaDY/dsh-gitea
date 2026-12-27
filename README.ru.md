@@ -219,7 +219,7 @@ graph LR
 
 ## 📦 Требования
 
-- **DeepSeek Harness** профиль `web`, совместимость хоста `engines.dsh: >=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0` (линии 0.2 и 0.3) (поддерживаемый plugin API DSH).
+- **DeepSeek Harness** профиль `web`, совместимость хоста `engines.dsh: >=0.1.7 <0.4.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0` (линии 0.2 и 0.3) (поддерживаемый plugin API DSH).
 - **Node.js >= 20** в рантайме хоста DSH.
 - Доступный инстанс **Gitea** или **Forgejo** (REST API v1) и персональный токен в DSH Credentials (`GITEA_TOKEN` по умолчанию).
 - Локальный **git** (любая свежая версия) для worktree-инструментов и Git Status Chip.
