@@ -1,6 +1,6 @@
 {
   "name": "@goodandready/dsh-gitea",
-  "version": "0.7.68",
+  "version": "0.7.69",
   "description": "Enterprise Gitea & Forgejo integration for DeepSeek Harness: 13 resource facades (101 actions), 138 compatibility aliases (opt-in full surface), PR Review Workbench, persistent API cache and rate-limit governor, declarative automation rules, release provenance verifier, and a real-time Git status chip in chat.",
   "type": "module",
   "main": "lib/index.js",

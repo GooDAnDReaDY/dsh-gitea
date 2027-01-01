@@ -1,3 +1,8 @@
+## 0.7.69 (2027-01-01)
+
+### Fixed
+- HTTP guard recognises DSH 0.2.2+ `connection.admit` as the authenticated connection hop alongside legacy `connection.requestRejection`; guarded plugin routes behind a reverse proxy are reachable again on DSH 0.2.2–0.4 (standalone fail-closed, cross-site and opaque-origin rejection, and legacy rejection unchanged) (#488, GitHub PR #11).
+
 ## 0.7.68 (2026-12-27)
 
 ### Compatibility
